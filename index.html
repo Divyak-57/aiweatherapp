@@ -1,0 +1,1108 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Weather App with Chatbot</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            font-family: Arial, sans-serif;
+        }
+
+        body {
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            min-height: 100vh;
+            background: linear-gradient(135deg, #71b7e6, #9b59b6);
+            overflow: hidden;
+            position: relative;
+            transition: background 0.3s;
+        }
+
+        body.dark-mode {
+            background: linear-gradient(135deg, #1e3a8a, #4b0082);
+        }
+
+        .weather-background {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            pointer-events: none;
+            z-index: -1;
+        }
+
+        .rain-drop {
+            position: absolute;
+            background: rgba(255, 255, 255, 0.5);
+            border-radius: 50% 50% 50% 0;
+            transform: rotate(45deg);
+            animation: fall linear forwards;
+        }
+
+        .dark-mode .rain-drop {
+            background: rgba(255, 255, 255, 0.7); /* Brighter for dark mode */
+        }
+
+        @keyframes fall {
+            0% {
+                transform: translateY(-100px) rotate(45deg);
+                opacity: 0.7;
+            }
+            100% {
+                transform: translateY(calc(100vh + 100px)) rotate(45deg);
+                opacity: 0;
+            }
+        }
+
+        .snowflake {
+            position: absolute;
+            background: rgba(255, 255, 255, 0.8);
+            border-radius: 50%;
+            animation: snow-fall linear forwards;
+        }
+
+        .dark-mode .snowflake {
+            background: rgba(255, 255, 255, 0.9);
+        }
+
+        @keyframes snow-fall {
+            0% {
+                transform: translateY(-100px) translateX(0);
+                opacity: 0.8;
+            }
+            50% {
+                transform: translateY(calc(50vh)) translateX(20px);
+                opacity: 0.8;
+            }
+            100% {
+                transform: translateY(calc(100vh + 100px)) translateX(-20px);
+                opacity: 0;
+            }
+        }
+
+        .cloud {
+            position: absolute;
+            background: rgba(255, 255, 255, 0.4);
+            border-radius: 50px;
+            animation: drift linear infinite;
+        }
+
+        .dark-mode .cloud {
+            background: rgba(255, 255, 255, 0.6);
+        }
+
+        @keyframes drift {
+            0% {
+                transform: translateX(-100px);
+                opacity: 0.6;
+            }
+            100% {
+                transform: translateX(calc(100vw + 100px));
+                opacity: 0.6;
+            }
+        }
+
+        .sparkle {
+            position: absolute;
+            background: rgba(255, 255, 0, 0.8);
+            border-radius: 50%;
+            animation: sparkle linear forwards;
+        }
+
+        .dark-mode .sparkle {
+            background: rgba(255, 255, 0, 0.9);
+        }
+
+        @keyframes sparkle {
+            0% {
+                transform: scale(0);
+                opacity: 0.8;
+            }
+            50% {
+                transform: scale(1);
+                opacity: 0.8;
+            }
+            100% {
+                transform: scale(0);
+                opacity: 0;
+            }
+        }
+
+        .fog-overlay {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(255, 255, 255, 0.2);
+            backdrop-filter: blur(2px);
+            opacity: 0;
+            animation: fog 5s infinite;
+        }
+
+        .dark-mode .fog-overlay {
+            background: rgba(200, 200, 200, 0.3);
+        }
+
+        @keyframes fog {
+            0%, 100% { opacity: 0.2; }
+            50% { opacity: 0.4; }
+        }
+
+        .wind-particle {
+            position: absolute;
+            background: rgba(255, 255, 255, 0.3);
+            border-radius: 50%;
+            animation: wind linear forwards;
+        }
+
+        .dark-mode .wind-particle {
+            background: rgba(255, 255, 255, 0.5);
+        }
+
+        @keyframes wind {
+            0% {
+                transform: translateX(-100px);
+                opacity: 0.5;
+            }
+            100% {
+                transform: translateX(calc(100vw + 100px));
+                opacity: 0;
+            }
+        }
+
+        .container {
+            max-width: 400px;
+            width: 90%;
+            padding: 20px;
+            position: relative;
+            z-index: 1;
+        }
+
+        .weather-card {
+            background: rgba(255, 255, 255, 0.95);
+            border-radius: 15px;
+            box-shadow: 0 4px 15px rgba(0, 0, 0, 0.2);
+            padding: 20px;
+            text-align: center;
+            transition: background 0.3s, color 0.3s;
+        }
+
+        .dark-mode .weather-card {
+            background: rgba(30, 30, 30, 0.95);
+            color: #e0e0e0;
+        }
+
+        .search-bar {
+            display: flex;
+            margin-bottom: 15px;
+        }
+
+        .search-bar input {
+            flex: 1;
+            padding: 8px;
+            border: 1px solid #ddd;
+            border-radius: 5px 0 0 5px;
+            outline: none;
+            background: #fff;
+            transition: background 0.3s, border-color 0.3s;
+        }
+
+        .dark-mode .search-bar input {
+            background: #333;
+            border-color: #555;
+            color: #e0e0e0;
+        }
+
+        .search-bar button {
+            background: #2c3e50;
+            color: white;
+            border: none;
+            padding: 8px 12px;
+            border-radius: 0 5px 5px 0;
+            cursor: pointer;
+            transition: background 0.3s;
+        }
+
+        .dark-mode .search-bar button {
+            background: #4b6cb7;
+        }
+
+        .weather-card h1 {
+            font-size: 1.8rem;
+            color: #333;
+            margin-bottom: 10px;
+            transition: color 0.3s;
+        }
+
+        .dark-mode .weather-card h1 {
+            color: #e0e0e0;
+        }
+
+        .weather-emoji {
+            font-size: 4rem;
+            margin: 10px 0;
+        }
+
+        .temperature {
+            font-size: 2.5rem;
+            font-weight: bold;
+            color: #2c3e50;
+            margin: 10px 0;
+            transition: color 0.3s;
+        }
+
+        .dark-mode .temperature {
+            color: #e0e0e0;
+        }
+
+        .description {
+            font-size: 1.2rem;
+            color: #555;
+            text-transform: capitalize;
+            margin-bottom: 15px;
+            transition: color 0.3s;
+        }
+
+        .dark-mode .description {
+            color: #b0b0b0;
+        }
+
+        .details {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 10px;
+            margin-top: 20px;
+        }
+
+        .detail-item {
+            background: rgba(0, 0, 0, 0.05);
+            padding: 10px;
+            border-radius: 8px;
+            font-size: 0.9rem;
+            transition: background 0.3s;
+        }
+
+        .dark-mode .detail-item {
+            background: rgba(255, 255, 255, 0.1);
+        }
+
+        .detail-item span {
+            font-weight: bold;
+            color: #2c3e50;
+            transition: color 0.3s;
+        }
+
+        .dark-mode .detail-item span {
+            color: #e0e0e0;
+        }
+
+        .forecast {
+            margin-top: 20px;
+            display: flex;
+            overflow-x: auto;
+            gap: 10px;
+            padding-bottom: 10px;
+        }
+
+        .forecast-item {
+            background: rgba(0, 0, 0, 0.05);
+            padding: 10px;
+            border-radius: 8px;
+            text-align: center;
+            min-width: 100px;
+            transition: background 0.3s;
+        }
+
+        .dark-mode .forecast-item {
+            background: rgba(255, 255, 255, 0.1);
+        }
+
+        .forecast-item span {
+            font-weight: bold;
+            color: #2c3e50;
+            transition: color 0.3s;
+        }
+
+        .dark-mode .forecast-item span {
+            color: #e0e0e0;
+        }
+
+        .error {
+            color: #e74c3c;
+            font-size: 1rem;
+            margin-top: 10px;
+            display: none;
+        }
+
+        .dark-mode .error {
+            color: #ff6b6b;
+        }
+
+        .loading {
+            font-size: 1rem;
+            color: #555;
+            margin-top: 10px;
+            display: none;
+            transition: color 0.3s;
+        }
+
+        .dark-mode .loading {
+            color: #b0b0b0;
+        }
+
+        .chat-button {
+            position: fixed;
+            bottom: 20px;
+            right: 20px;
+            background: #2c3e50;
+            color: white;
+            border: none;
+            border-radius: 50%;
+            width: 60px;
+            height: 60px;
+            font-size: 1.5rem;
+            cursor: pointer;
+            box-shadow: 0 2px 10px rgba(0, 0, 0, 0.2);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            transition: background 0.3s;
+            z-index: 2;
+        }
+
+        .dark-mode .chat-button {
+            background: #4b6cb7;
+        }
+
+        .chat-button:hover {
+            transform: scale(1.1);
+        }
+
+        .chat-container {
+            display: none;
+            position: fixed;
+            bottom: 100px;
+            right: 20px;
+            width: 300px;
+            max-width: 90%;
+            background: rgba(255, 255, 255, 0.95);
+            border-radius: 15px;
+            box-shadow: 0 4px 15px rgba(0, 0, 0, 0.2);
+            flex-direction: column;
+            max-height: 400px;
+            overflow: hidden;
+            z-index: 2;
+            transition: background 0.3s;
+        }
+
+        .dark-mode .chat-container {
+            background: rgba(30, 30, 30, 0.95);
+        }
+
+        .chat-header {
+            background: #2c3e50;
+            color: white;
+            padding: 10px;
+            font-size: 1.2rem;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            transition: background 0.3s;
+        }
+
+        .dark-mode .chat-header {
+            background: #4b6cb7;
+        }
+
+        .chat-header .close-chat {
+            background: none;
+            border: none;
+            color: white;
+            font-size: 1.2rem;
+            cursor: pointer;
+        }
+
+        .chat-body {
+            flex: 1;
+            padding: 10px;
+            overflow-y: auto;
+            background: #f5f5f5;
+            transition: background 0.3s;
+        }
+
+        .dark-mode .chat-body {
+            background: #222;
+        }
+
+        .message {
+            margin: 10px;
+            padding: 10px;
+            border-radius: 10px;
+            max-width: 80%;
+            font-size: 0.9rem;
+        }
+
+        .user-message {
+            background: #2c3e50;
+            color: white;
+            margin-left: auto;
+            transition: background 0.3s;
+        }
+
+        .dark-mode .user-message {
+            background: #4b6cb7;
+        }
+
+        .ai-message {
+            background: #71b7e6;
+            color: #fff;
+            transition: background 0.3s;
+        }
+
+        .dark-mode .ai-message {
+            background: #182848;
+        }
+
+        .typing-indicator {
+            margin: 10px;
+            padding: 10px;
+            border-radius: 10px;
+            max-width: 80%;
+            font-size: 0.9rem;
+            background: #71b7e6;
+            color: #fff;
+            display: none;
+            transition: background 0.3s;
+        }
+
+        .dark-mode .typing-indicator {
+            background: #182848;
+        }
+
+        .typing-indicator::after {
+            content: '...';
+            animation: typing 1s infinite;
+        }
+
+        @keyframes typing {
+            community% { content: '.'; }
+            33% { content: '..'; }
+            66% { content: '...'; }
+        }
+
+        .chat-input {
+            display: flex;
+            padding: 10px;
+            background: #fff;
+            border-top: 1px solid #ddd;
+            transition: background 0.3s, border-color 0.3s;
+        }
+
+        .dark-mode .chat-input {
+            background: #333;
+            border-top-color: #555;
+        }
+
+        .chat-input input {
+            flex: 1;
+            padding: 8px;
+            border: 1px solid #ddd;
+            border-radius: 5px;
+            outline: none;
+            background: #fff;
+            transition: background 0.3s, border-color 0.3s;
+        }
+
+        .dark-mode .chat-input input {
+            background: #444;
+            border-color: #666;
+            color: #e0e0e0;
+        }
+
+        .chat-input button {
+            background: #2c3e50;
+            color: white;
+            border: none;
+            padding: 8px 12px;
+            margin-left: 5px;
+            border-radius: 5px;
+            cursor: pointer;
+            transition: background 0.3s;
+        }
+
+        .dark-mode .chat-input button {
+            background: #4b6cb7;
+        }
+
+        .toggle-container {
+            display: flex;
+            justify-content: flex-end;
+            margin-bottom: 10px;
+        }
+
+        .toggle-switch {
+            position: relative;
+            display: inline-block;
+            width: 50px;
+            height: 24px;
+        }
+
+        .toggle-switch input {
+            opacity: 0;
+            width: 0;
+            height: 0;
+        }
+
+        .slider {
+            position: absolute;
+            cursor: pointer;
+            top: 0;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            background-color: #ccc;
+            transition: 0.3s;
+            border-radius: 24px;
+        }
+
+        .slider:before {
+            position: absolute;
+            content: "";
+            height: 20px;
+            width: 20px;
+            left: 2px;
+            bottom: 2px;
+            background-color: white;
+            transition: 0.3s;
+            border-radius: 50%;
+        }
+
+        input:checked + .slider {
+            background-color: #4b6cb7;
+        }
+
+        input:checked + .slider:before {
+            transform: translateX(26px);
+        }
+
+        @media (max-width: 600px) {
+            .weather-card h1 {
+                font-size: 1.5rem;
+            }
+
+            .temperature {
+                font-size: 2rem;
+            }
+
+            .weather-emoji {
+                font-size: 3rem;
+            }
+
+            .details {
+                grid-template-columns: 1fr;
+            }
+
+            .chat-container {
+                width: 100%;
+                bottom: 0;
+                right: 0;
+                border-radius: 15px 15px 0 0;
+            }
+
+            .chat-button {
+                bottom: 10px;
+                right: 10px;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="weather-background" id="weather-background"></div>
+    <div class="container">
+        <div class="weather-card" role="region" aria-label="Weather Information">
+            <div class="toggle-container">
+                <label class="toggle-switch" for="dark-mode-toggle">
+                    <input type="checkbox" id="dark-mode-toggle" aria-label="Toggle dark mode">
+                    <span class="slider"></span>
+                </label>
+            </div>
+            <div class="search-bar">
+                <input type="text" id="city-input" placeholder="Enter city name..." aria-label="City search">
+                <button id="search-button">Search</button>
+            </div>
+            <h1 id="location">Getting location...</h1>
+            <div class="weather-emoji" id="weather-emoji">⏳</div>
+            <div class="temperature" id="temperature">--°C</div>
+            <div class="description" id="description">Loading...</div>
+            <div class="details">
+                <div class="detail-item">
+                    <span>Humidity</span><br>
+                    <span id="humidity">--%</span>
+                </div>
+                <div class="detail-item">
+                    <span>Wind Speed</span><br>
+                    <span id="wind-speed">-- m/s</span>
+                </div>
+                <div class="detail-item">
+                    <span>Feels Like</span><br>
+                    <span id="feels-like">--°C</span>
+                </div>
+                <div class="detail-item">
+                    <span>Pressure</span><br>
+                    <span id="pressure">-- hPa</span>
+                </div>
+            </div>
+            <div class="forecast" id="forecast"></div>
+            <div class="loading" id="loading">Loading weather data...</div>
+            <div class="error" id="error" role="alert"></div>
+        </div>
+    </div>
+
+    <button class="chat-button" id="chat-button" aria-label="Open chat">💬</button>
+    <div class="chat-container" id="chat-container" role="dialog" aria-label="Weather Assistant Chat">
+        <div class="chat-header">
+            <span>Weather Assistant</span>
+            <button class="close-chat" id="close-chat" aria-label="Close chat">✖</button>
+        </div>
+        <div class="chat-body" id="chat-body">
+            <div class="message ai-message">Hello! How can I assist you with the weather? 😊</div>
+            <div class="typing-indicator" id="typing-indicator">Bot is typing...</div>
+        </div>
+        <div class="chat-input">
+            <input type="text" id="chat-input" placeholder="Type a message..." aria-label="Chat input">
+            <button id="send-message" aria-label="Send message">Send</button>
+        </div>
+    </div>
+
+    <script type="module">
+  // Import the functions you need from the SDKs you need
+  import { initializeApp } from "https://www.gstatic.com/firebasejs/12.0.0/firebase-app.js";
+  import { getAnalytics } from "https://www.gstatic.com/firebasejs/12.0.0/firebase-analytics.js";
+  // TODO: Add SDKs for Firebase products that you want to use
+  // https://firebase.google.com/docs/web/setup#available-libraries
+
+  // Your web app's Firebase configuration
+  // For Firebase JS SDK v7.20.0 and later, measurementId is optional
+  const firebaseConfig = {
+    apiKey: "AIzaSyAw03IidYFG68Fqef_TRDAqgeUpttByq3o",
+    authDomain: "aiweatherapp-b2a73.firebaseapp.com",
+    projectId: "aiweatherapp-b2a73",
+    storageBucket: "aiweatherapp-b2a73.firebasestorage.app",
+    messagingSenderId: "844762972857",
+    appId: "1:844762972857:web:5ab791d3615bb768ea5168",
+    measurementId: "G-TS2RB0JFS6"
+  };
+
+  // Initialize Firebase
+  const app = initializeApp(firebaseConfig);
+  const analytics = getAnalytics(app);
+</script>
+
+    <script>
+        const WEATHER_API_KEY = '94d34013c50a0ee21f6804f9c6801953'; // Replace with your OpenWeatherMap API key
+        const GEMINI_API_KEY = 'AIzaSyBQ3ImVG4-9AX1aCAB-bTjlCZvIO-BLNQs'; // Replace with your Google Gemini API key
+        const weatherEmoji = {
+            'Clear': '☀️',
+            'Clouds': '☁️',
+            'Rain': '🌧️',
+            'Drizzle': '🌦️',
+            'Thunderstorm': '⛈️',
+            'Snow': '❄️',
+            'Mist': '🌫️',
+            'Fog': '🌫️',
+            'Haze': '🌫️',
+            'Smoke': '🌫️',
+            'Dust': '🌫️',
+            'Sand': '🌫️',
+            'Ash': '🌫️',
+            'Squall': '🌬️',
+            'Tornado': '🌪️'
+        };
+
+        const loading = document.getElementById('loading');
+        const error = document.getElementById('error');
+        const cityInput = document.getElementById('city-input');
+        const searchButton = document.getElementById('search-button');
+        const chatButton = document.getElementById('chat-button');
+        const chatContainer = document.getElementById('chat-container');
+        const closeChat = document.getElementById('close-chat');
+        const chatBody = document.getElementById('chat-body');
+        const chatInput = document.getElementById('chat-input');
+        const sendMessage = document.getElementById('send-message');
+        const typingIndicator = document.getElementById('typing-indicator');
+        const forecastContainer = document.getElementById('forecast');
+        const weatherBackground = document.getElementById('weather-background');
+        const darkModeToggle = document.getElementById('dark-mode-toggle');
+
+        let currentWeather = null; // Store current weather data
+        let animationInterval = null; // Store interval for background animation
+        let dropletInterval = null; // Store interval for constant water droplets
+
+        // Dark mode toggle
+        function toggleDarkMode() {
+            document.body.classList.toggle('dark-mode');
+            const isDarkMode = document.body.classList.contains('dark-mode');
+            localStorage.setItem('darkMode', isDarkMode);
+        }
+
+        // Load dark mode preference
+        function loadDarkModePreference() {
+            const isDarkMode = localStorage.getItem('darkMode') === 'true';
+            if (isDarkMode) {
+                document.body.classList.add('dark-mode');
+                darkModeToggle.checked = true;
+            }
+        }
+
+        darkModeToggle.addEventListener('change', toggleDarkMode);
+
+        // Create water droplet
+        function createDroplet(frequencyFactor = 1) {
+            const droplet = document.createElement('div');
+            droplet.className = 'rain-drop';
+            const size = Math.random() * 8 + 4; // Size between 4px and 12px
+            const left = Math.random() * 100; // Random horizontal position
+            const duration = Math.random() * 2 + 1; // Duration between 1s and 3s
+            droplet.style.width = `${size}px`;
+            droplet.style.height = `${size}px`;
+            droplet.style.left = `${left}%`;
+            droplet.style.animationDuration = `${duration}s`;
+            weatherBackground.appendChild(droplet);
+            setTimeout(() => droplet.remove(), duration * 1000);
+        }
+
+        // Weather-based background animation with constant water droplets
+        function startWeatherAnimation(weatherMain) {
+            // Clear existing animations
+            if (animationInterval) clearInterval(animationInterval);
+            if (dropletInterval) clearInterval(dropletInterval);
+            weatherBackground.innerHTML = '';
+
+            const createElement = (className, styles) => {
+                const element = document.createElement('div');
+                element.className = className;
+                Object.assign(element.style, styles);
+                weatherBackground.appendChild(element);
+                setTimeout(() => element.remove(), styles.animationDuration * 1000);
+            };
+
+            // Adjust droplet frequency based on weather
+            const dropletFrequencies = {
+                'Rain': 50, // Dense droplets
+                'Drizzle': 100, // Moderate droplets
+                'Thunderstorm': 40, // Very dense droplets
+                'Clear': 300, // Sparse droplets
+                'Clouds': 200, // Moderate droplets
+                'Snow': 250, // Sparse droplets
+                'Mist': 400, // Very sparse droplets
+                'Fog': 400,
+                'Haze': 400,
+                'Smoke': 400,
+                'Dust': 400,
+                'Sand': 400,
+                'Ash': 400,
+                'Squall': 150, // Moderate droplets
+                'Tornado': 150
+            };
+
+            // Start constant water droplets
+            const dropletFrequency = dropletFrequencies[weatherMain] || 200;
+            dropletInterval = setInterval(() => createDroplet(), dropletFrequency);
+
+            // Weather-specific animations
+            const animations = {
+                'Clear': () => {
+                    animationInterval = setInterval(() => {
+                        createElement('sparkle', {
+                            width: `${Math.random() * 5 + 3}px`,
+                            height: `${Math.random() * 5 + 3}px`,
+                            left: `${Math.random() * 100}%`,
+                            top: `${Math.random() * 100}%`,
+                            animationDuration: `${Math.random() * 2 + 1}`
+                        });
+                    }, 1000);
+                },
+                'Rain': () => {},
+                'Drizzle': () => {},
+                'Thunderstorm': () => {},
+                'Snow': () => {
+                    animationInterval = setInterval(() => {
+                        createElement('snowflake', {
+                            width: `${Math.random() * 8 + 4}px`,
+                            height: `${Math.random() * 8 + 4}px`,
+                            left: `${Math.random() * 100}%`,
+                            animationDuration: `${Math.random() * 4 + 3}`
+                        });
+                    }, 200);
+                },
+                'Clouds': () => {
+                    animationInterval = setInterval(() => {
+                        createElement('cloud', {
+                            width: `${Math.random() * 50 + 30}px`,
+                            height: `${Math.random() * 20 + 10}px`,
+                            left: `${Math.random() * 100}%`,
+                            top: `${Math.random() * 50}%`,
+                            animationDuration: `${Math.random() * 10 + 5}`
+                        });
+                    }, 2000);
+                },
+                'Mist': () => {
+                    const fog = document.createElement('div');
+                    fog.className = 'fog-overlay';
+                    weatherBackground.appendChild(fog);
+                },
+                'Fog': () => animations.Mist(),
+                'Haze': () => animations.Mist(),
+                'Smoke': () => animations.Mist(),
+                'Dust': () => animations.Mist(),
+                'Sand': () => animations.Mist(),
+                'Ash': () => animations.Mist(),
+                'Squall': () => {
+                    animationInterval = setInterval(() => {
+                        createElement('wind-particle', {
+                            width: `${Math.random() * 5 + 2}px`,
+                            height: `${Math.random() * 5 + 2}px`,
+                            left: `${Math.random() * 100}%`,
+                            top: `${Math.random() * 100}%`,
+                            animationDuration: `${Math.random() * 2 + 1}`
+                        });
+                    }, 150);
+                },
+                'Tornado': () => animations.Squall()
+            };
+
+            (animations[weatherMain] || animations.Clouds)();
+        }
+
+        function showLoading() {
+            loading.style.display = 'block';
+            error.style.display = 'none';
+        }
+
+        function hideLoading() {
+            loading.style.display = 'none';
+        }
+
+        function showError(message) {
+            error.textContent = message;
+            error.style.display = 'block';
+            hideLoading();
+        }
+
+        function updateWeatherUI(data) {
+            hideLoading();
+            currentWeather = data;
+            document.getElementById('location').textContent = `${data.name}, ${data.sys.country}`;
+            document.getElementById('temperature').textContent = `${Math.round(data.main.temp)}°C`;
+            document.getElementById('description').textContent = data.weather[0].description;
+            document.getElementById('humidity').textContent = `${data.main.humidity}%`;
+            document.getElementById('wind-speed').textContent = `${data.wind.speed} m/s`;
+            document.getElementById('feels-like').textContent = `${Math.round(data.main.feels_like)}°C`;
+            document.getElementById('pressure').textContent = `${data.main.pressure} hPa`;
+
+            const weatherMain = data.weather[0].main;
+            const emoji = weatherEmoji[weatherMain] || '🌥️';
+            document.getElementById('weather-emoji').textContent = emoji;
+
+            // Start background animation with water droplets
+            startWeatherAnimation(weatherMain);
+        }
+
+        async function getWeatherByCoords(lat, lon) {
+            showLoading();
+            try {
+                const response = await fetch(
+                    `https://api.openweathermap.org/data/2.5/weather?lat=${lat}&lon=${lon}&units=metric&appid=${WEATHER_API_KEY}`
+                );
+                if (!response.ok) {
+                    if (response.status === 401) throw new Error('Invalid API key. Please check your OpenWeatherMap API key.');
+                    if (response.status === 404) throw new Error('Location not found.');
+                    throw new Error('Failed to fetch weather data');
+                }
+                const data = await response.json();
+                updateWeatherUI(data);
+                await getForecast(lat, lon);
+            } catch (err) {
+                showError(err.message || 'Error fetching weather data. Please try again later.');
+            }
+        }
+
+        async function getWeatherByCity(city) {
+            showLoading();
+            try {
+                const response = await fetch(
+                    `https://api.openweathermap.org/data/2.5/weather?q=${encodeURIComponent(city)}&units=metric&appid=${'94d34013c50a0ee21f6804f9c6801953'}`
+                );
+                if (!response.ok) {
+                    if (response.status === 401) throw new Error('Invalid API key. Please check your OpenWeatherMap API key.');
+                    if (response.status === 404) throw new Error('City not found. Please check the city name.');
+                    throw new Error('Failed to fetch weather data');
+                }
+                const data = await response.json();
+                updateWeatherUI(data);
+                await getForecast(data.coord.lat, data.coord.lon);
+            } catch (err) {
+                showError(err.message || 'Error fetching weather data. Please try again later.');
+            }
+        }
+
+        async function getForecast(lat, lon) {
+            try {
+                const response = await fetch(
+                    `https://api.openweathermap.org/data/2.5/forecast?lat=${lat}&lon=${lon}&units=metric&appid=${WEATHER_API_KEY}`
+                );
+                if (!response.ok) {
+                    if (response.status === 401) throw new Error('Invalid API key.');
+                    throw new Error('Failed to fetch forecast data.');
+                }
+                const data = await response.json();
+                updateForecastUI(data);
+            } catch (err) {
+                console.error('Forecast error:', err.message);
+            }
+        }
+
+        function updateForecastUI(data) {
+            forecastContainer.innerHTML = '';
+            const dailyData = data.list.filter(item => item.dt_txt.includes('12:00:00')).slice(0, 5);
+            dailyData.forEach(day => {
+                const date = new Date(day.dt * 1000).toLocaleDateString('en-US', { weekday: 'short' });
+                const temp = Math.round(day.main.temp);
+                const weatherMain = day.weather[0].main;
+                const emoji = weatherEmoji[weatherMain] || '🌥️';
+                const forecastItem = document.createElement('div');
+                forecastItem.className = 'forecast-item';
+                forecastItem.innerHTML = `
+                    <span>${date}</span><br>
+                    ${emoji}<br>
+                    ${temp}°C
+                `;
+                forecastContainer.appendChild(forecastItem);
+            });
+        }
+
+        function getLocation() {
+            if (navigator.geolocation) {
+                navigator.geolocation.getCurrentPosition(
+                    (position) => {
+                        const { latitude, longitude } = position.coords;
+                        getWeatherByCoords(latitude, longitude);
+                    },
+                    () => {
+                        showError('Unable to get location. Please allow location access or enter a city name.');
+                        startWeatherAnimation('Clouds'); // Default animation with droplets
+                    }
+                );
+            } else {
+                showError('Geolocation is not supported by this browser.');
+                startWeatherAnimation('Clouds');
+            }
+        }
+
+        function addMessage(content, isUser) {
+            const message = document.createElement('div');
+            message.className = `message ${isUser ? 'user-message' : 'ai-message'}`;
+            message.textContent = content;
+            chatBody.appendChild(message);
+            chatBody.scrollTop = chatBody.scrollHeight;
+        }
+
+        function showTypingIndicator() {
+            typingIndicator.style.display = 'block';
+            chatBody.scrollTop = chatBody.scrollHeight;
+        }
+
+        function hideTypingIndicator() {
+            typingIndicator.style.display = 'none';
+        }
+
+        async function callGeminiAPI(query) {
+            const temperatureDetails = currentWeather
+                ? `in ${currentWeather.name}, ${currentWeather.sys.country} with a temperature of ${Math.round(currentWeather.main.temp)}°C and ${currentWeather.weather[0].description}`
+                : 'at an unknown location with no temperature data available';
+            const prompt = `Based on the current temperature ${temperatureDetails}, ${query}`;
+            
+            try {
+                showTypingIndicator();
+                const response = await fetch(
+                    `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.0-flash:generateContent?key=${'AIzaSyBQ3ImVG4-9AX1aCAB-bTjlCZvIO-BLNQs'}`,
+                    {
+                        method: 'POST',
+                        headers: {
+                            'Content-Type': 'application/json'
+                        },
+                        body: JSON.stringify({
+                            contents: [{
+                                parts: [{ text: prompt }]
+                            }]
+                        })
+                    }
+                );
+                if (!response.ok) {
+                    if (response.status === 401) throw new Error('Invalid Gemini API key.');
+                    throw new Error('Failed to fetch response from Gemini API.');
+                }
+                const data = await response.json();
+                const aiResponse = data.candidates[0].content.parts[0].text || 'Sorry, I could not process your request.';
+                addMessage(aiResponse, false);
+            } catch (err) {
+                addMessage(`Error: ${err.message || 'Unable to get AI response.'}`, false);
+            } finally {
+                hideTypingIndicator();
+            }
+        }
+
+        async function handleSendMessage() {
+            const message = chatInput.value.trim();
+            if (message) {
+                addMessage(message, true);
+                chatInput.value = '';
+                await callGeminiAPI(message);
+            }
+        }
+
+        async function handleCitySearch() {
+            const city = cityInput.value.trim();
+            if (city) {
+                await getWeatherByCity(city);
+                cityInput.value = '';
+            }
+        }
+
+        chatButton.addEventListener('click', () => {
+            chatContainer.style.display = 'flex';
+            chatButton.style.display = 'none';
+            chatBody.scrollTop = chatBody.scrollHeight;
+        });
+
+        closeChat.addEventListener('click', () => {
+            chatContainer.style.display = 'none';
+            chatButton.style.display = 'flex';
+        });
+
+        sendMessage.addEventListener('click', handleSendMessage);
+
+        chatInput.addEventListener('keypress', (e) => {
+            if (e.key === 'Enter') handleSendMessage();
+        });
+
+        searchButton.addEventListener('click', handleCitySearch);
+
+        cityInput.addEventListener('keypress', (e) => {
+            if (e.key === 'Enter') handleCitySearch();
+        });
+
+        window.onload = () => {
+            loadDarkModePreference();
+            getLocation();
+        };
+    </script>
+</body>
+</html>
